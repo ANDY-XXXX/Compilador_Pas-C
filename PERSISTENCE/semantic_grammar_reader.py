@@ -1,14 +1,7 @@
-import re
-
 from PERSISTENCE.grammar_reader import GrammarReader, GrammarError
 from GRAMMAR_MODELS.symbol import Symbol
 from GRAMMAR_MODELS.production import Production
 from GRAMMAR_MODELS.grammar import Grammar
-
-# Acción semántica al final de la regla: "{ ... = ... }".
-# Se exige un '=' (o ':=') dentro de las llaves para no confundir la acción
-# con terminales '{' '}' de una gramática tipo C.
-ACTION_PATTERN = re.compile(r"^(.*?)\s*\{([^{}]*=[^{}]*)\}\s*$")
 
 
 class SemanticGrammarReader(GrammarReader):
@@ -22,17 +15,22 @@ class SemanticGrammarReader(GrammarReader):
 
         for line_number, raw_line in enumerate(text.splitlines(), 1):
             line = raw_line.strip()
-            if not line: continue
+            if not line:
+                continue
 
             key, sep, value = line.partition(":")
             if sep and key in ("No_Terminales", "Terminales", "Inicial"):
                 headers[key] = value.strip()
             elif "->" in line or "→" in line:
                 action = None
-                match = ACTION_PATTERN.match(line)
-                if match:
-                    line = match.group(1).strip()
-                    action = match.group(2).strip()
+                
+                # --- CORRECCIÓN: Buscar el primer '{' y el último '}' ---
+                start_idx = line.find("{")
+                end_idx = line.rfind("}")
+                if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+                    action = line[start_idx + 1 : end_idx].strip()
+                    line = line[:start_idx].strip()
+                
                 rules.append((line_number, line.replace("→", "->"), action))
             else:
                 raise GrammarError(f"Línea {line_number}: esperaba encabezado o producción.")
@@ -55,12 +53,13 @@ class SemanticGrammarReader(GrammarReader):
         symbols = {name: Symbol(name, False) for name in non_terminals}
         symbols.update({name: Symbol(name, True) for name in terminals})
 
-        for name in non_terminals: grammar.add_not_terminal(symbols[name])
-        for name in terminals: grammar.add_terminal(symbols[name])
+        for name in non_terminals:
+            grammar.add_not_terminal(symbols[name])
+        for name in terminals:
+            grammar.add_terminal(symbols[name])
         grammar.start_symbol = symbols[initial]
 
         # ¿La gramática ya trae su producción aumentada (Inicial -> X $)?
-        # Si es así se usa esa como producción 0 y no se agrega otra.
         already_augmented = None
         for index, (_, line, _) in enumerate(rules):
             left, right = (part.strip() for part in line.split("->", 1))
@@ -92,7 +91,8 @@ class SemanticGrammarReader(GrammarReader):
 
             for alternative in right.split("|"):
                 names = alternative.split()
-                if names == ["ε"] or names == ["epsilon"]: names = []
+                if names == ["ε"] or names == ["epsilon"]:
+                    names = []
 
                 unknown = [name for name in names if name not in symbols]
                 if unknown:
@@ -102,7 +102,6 @@ class SemanticGrammarReader(GrammarReader):
                 grammar.add_production(prod)
 
                 if action:
-                    # Guardamos la acción (ej. índice 1, 2, etc.)
                     actions[len(grammar.productions) - 1] = action
 
         grammar.actions = actions

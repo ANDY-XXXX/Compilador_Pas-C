@@ -1,23 +1,18 @@
 from LOGIC.syntactic_analysis.lr_parser import LRParser, ParseResult, ParseStep, ParseNode
 from LOGIC.syntactic_analysis.lr_table import ActionType
 
-# Terminales cuyo valor léxico se convierte a número.
 INT_TERMINALS = ("nint", "num", "entero", "int")
 FLOAT_TERMINALS = ("nfloat", "realnum", "real", "float")
 
-
 def _with_value(symbol, attrs):
-    """Símbolo con su valor, como en la corrida del profesor: nint.3, E.14."""
     if not attrs:
         return str(symbol)
     if "valex" in attrs:
         value = attrs["valex"]
-        # Solo los tokens con valor léxico propio (id.a, nint.3); '+' queda '+'.
         return str(symbol) if str(value) == str(symbol) else f"{symbol}.{value}"
-    if attrs.get("v") is not None:
+    if attrs.get("v") is not None and attrs.get("v") != "":
         return f"{symbol}.{attrs['v']}"
     return str(symbol)
-
 
 def _format_stack(state_stack, symbol_stack, semantic_stack=None):
     parts = []
@@ -28,18 +23,18 @@ def _format_stack(state_stack, symbol_stack, semantic_stack=None):
             parts.append(_with_value(symbol_stack[i], attrs))
     return " ".join(parts)
 
-
 class AttrDict(dict):
-    # Permite escribir E0.v en lugar de E0['v']; un atributo inexistente vale None.
-    __getattr__ = dict.get
-    __setattr__ = dict.__setitem__
-
+    # Si el atributo no existe, devuelve "" en lugar de None.
+    # Esto permite concatenar strings para la traducción a C sin errores.
+    def __getattr__(self, name):
+        return self.get(name, "")
+    def __setattr__(self, name, value):
+        self[name] = value
 
 class SemanticParser(LRParser):
     def __init__(self, table, tokens, positions=None):
         super().__init__(table, tokens)
         self.semantic_stack = []
-        # (línea, columna) de cada token, para ubicar los errores.
         self.positions = list(positions or [])
         self.semantic_errors = []
 
@@ -60,10 +55,7 @@ class SemanticParser(LRParser):
         steps = []
         step = 0
 
-        # Pila con estado + símbolo.valor (ej. 0 E.3 1 + 6 nint.2 5)
         def fmt_stack(): return _format_stack(state_stack, symbol_stack, self.semantic_stack)
-
-        # Entrada con valor léxico solo en los tokens que lo tienen (ej. nint.3 + nint.4 $)
         def fmt_input():
             return " ".join(
                 f"{t[1]}.{t[0]}" if t[1] != "$" and t[0] != t[1] else t[1]
@@ -80,8 +72,6 @@ class SemanticParser(LRParser):
 
             lexeme, terminal = self.tokens[index]
             action = self.table.action.get((current_state, terminal))
-
-            # Pila y entrada se toman ANTES de aplicar la acción.
             stack_before = fmt_stack()
             input_before = fmt_input()
 
@@ -94,16 +84,14 @@ class SemanticParser(LRParser):
                 )
 
             if action.type == ActionType.SHIFT:
-                # Formato en el desplazamiento: d5 : nint.3
                 accion_str = f"d{action.target} : {_with_value(terminal, {'valex': lexeme})}"
-
                 val = lexeme
                 try:
                     if terminal in INT_TERMINALS: val = int(lexeme)
                     elif terminal in FLOAT_TERMINALS: val = float(lexeme)
                 except ValueError: pass
 
-                self.semantic_stack.append({'valex': val})
+                self.semantic_stack.append({'valex': val, 'c': str(lexeme)})
                 symbol_stack.append(terminal)
                 state_stack.append(action.target)
                 node_stack.append(ParseNode(_with_value(terminal, {'valex': lexeme}), is_terminal=True))
@@ -129,10 +117,6 @@ class SemanticParser(LRParser):
                 semantic_error = None
 
                 if action_str:
-                    # Creamos un entorno para evaluar la acción semántica:
-                    # E1, E2… son las apariciones del lado derecho; E0 es el lado izquierdo.
-                    # Sin número, un símbolo que aparece una sola vez a la derecha
-                    # se refiere a esa aparición; el del lado izquierdo, a E0.
                     env = {}
                     counts = {}
                     names = [str(sym) for sym in prod.right]
@@ -140,7 +124,6 @@ class SemanticParser(LRParser):
                         counts[sym_name] = counts.get(sym_name, 0) + 1
                         var_name = f"{sym_name}{counts[sym_name]}"
                         env[var_name] = AttrDict(popped_vals[i])
-
                         if names.count(sym_name) == 1:
                             env[sym_name] = env[var_name]
 
@@ -149,7 +132,6 @@ class SemanticParser(LRParser):
                     env[nt] = env[lhs_name]
 
                     try:
-                        # Se acepta tanto '=' como ':=' (notación de clase).
                         exec(action_str.replace(":=", "="), {}, env)
                         result_attrs = dict(env[lhs_name])
                     except Exception as e:
@@ -168,15 +150,14 @@ class SemanticParser(LRParser):
                     return ParseResult(False, steps, derivation, None, f"Error GOTO con {nt}")
                 state_stack.append(goto_target)
 
-                # Formato en la reducción: r7 : F -> nint {F.v = nint.valex} [= 3]
                 prod_str = str(prod)
                 semantic_part = f" {{{action_str}}}" if action_str else ""
                 if semantic_error:
                     val_display = " [ERROR semántico]"
-                elif result_attrs.get('v') is not None:
+                elif result_attrs.get('v') is not None and result_attrs.get('v') != "":
                     val_display = f" [= {result_attrs['v']}]"
-                elif result_attrs:
-                    val_display = " [" + ", ".join(f"{k} = {v}" for k, v in result_attrs.items()) + "]"
+                elif result_attrs.get('c') is not None and result_attrs.get('c') != "":
+                    val_display = f" [código generado]"
                 else:
                     val_display = ""
 
@@ -185,7 +166,11 @@ class SemanticParser(LRParser):
 
             elif action.type == ActionType.ACCEPT:
                 steps.append(ParseStep(step, stack_before, input_before, "ACEPTAR"))
+                # Si es evaluación matemática, devuelve 'v'. Si es traducción, devuelve 'c'.
                 final_val = self.semantic_stack[-1].get('v', '') if self.semantic_stack else ""
+                if not final_val:
+                    final_val = self.semantic_stack[-1].get('c', '') if self.semantic_stack else ""
+                
                 root = node_stack[-1] if len(node_stack) == 1 else ParseNode("<programa>", children=list(node_stack))
                 return ParseResult(True, steps, derivation, root, final_value=final_val)
 
