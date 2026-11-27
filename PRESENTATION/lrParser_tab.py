@@ -8,18 +8,19 @@ from PyQt6.QtWidgets import (
 
 from PERSISTENCE.grammar_reader import GrammarReader
 from PERSISTENCE.text_files import read_text
-from LOGIC.canonical_collection import Canonical_Collection
-from LOGIC.first_follow import calculate_sets, calculate_first
-from LOGIC.syntactic_analysis import (
+from LOGIC.sintactico.canonical_collection import Canonical_Collection
+from LOGIC.sintactico.first_follow import calculate_sets, calculate_first
+from LOGIC.sintactico.syntactic_analysis import (
     LRTable, LRParser, tokens_to_terminals,
 )
-from LOGIC.python_lexer.analyzer import analyze_code
-from .common import Task
-from .results_window import ResultsWindow
-from .line_numbered_editor import LineNumberedEditor
+from LOGIC.lexico.python_lexer.analyzer import analyze_code
+from ..common import Task
+from ..results_window import ResultsWindow
+from ..parse_tree_window import ParseTreeWindow
+from ..line_numbered_editor import LineNumberedEditor
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 _FOLDER_CANDIDATES = [
     ROOT / "EXAMPLES" / "lr_parser",
@@ -95,6 +96,9 @@ class LRParserTab(QWidget):
         self.collection = None
         self.task = None
         self.results_window = None
+        self.tree_window = None      # ventana gráfica del árbol de análisis
+        self.last_tree = None
+        self.last_subtitle = None
         self.grammar_path = None
         self.tokens_path = None
         self.source_path = None
@@ -206,7 +210,15 @@ class LRParserTab(QWidget):
         self.analyze_button = QPushButton("Analizar sintácticamente")
         self.analyze_button.setEnabled(False)
         self.analyze_button.clicked.connect(self.analyze)
-        layout.addWidget(self.analyze_button)
+        self.tree_button = QPushButton("Ver árbol de análisis")
+        self.tree_button.setObjectName("secondary")
+        self.tree_button.setEnabled(False)
+        self.tree_button.setToolTip("Abre el árbol sintáctico dibujado en otra ventana")
+        self.tree_button.clicked.connect(self.show_tree)
+        run_row = QHBoxLayout()
+        run_row.addWidget(self.analyze_button, 1)
+        run_row.addWidget(self.tree_button)
+        layout.addLayout(run_row)
 
         self.status = QLabel("Carga un caso de prueba para comenzar.")
         self.status.setWordWrap(True)
@@ -280,6 +292,7 @@ class LRParserTab(QWidget):
         if self.results_window is not None:
             self.results_window.close()
             self.results_window = None
+        self._close_tree()
 
     # ---------- Gramática ----------
 
@@ -399,7 +412,7 @@ class LRParserTab(QWidget):
         if self.source_mode == "pascal":
             # Buscamos la gramática general en la carpeta de ejemplos
             grammar_path = (
-                Path(__file__).resolve().parents[1] 
+                Path(__file__).resolve().parents[2] 
                 / "EXAMPLES" / "lr_parcer" / "PascalCompleto.grammar.txt"
             )
             
@@ -517,7 +530,8 @@ class LRParserTab(QWidget):
             (lex, term) for lex, term in mapped if term not in valid
         ]
 
-        parser = LRParser(table, mapped)
+        positions = [(t.line, t.column) for t in raw_tokens]
+        parser = LRParser(table, mapped, positions)
         result = parser.parse()
 
         token_rows = [["Línea", "Col", "Lexema", "Token", "Terminal"]]
@@ -621,6 +635,33 @@ class LRParserTab(QWidget):
         self._show_results(
             "Analizador sintáctico LR · Equipo 6", results, subtitle,
         )
+
+        # Árbol de análisis dibujado (solo si la cadena fue aceptada)
+        self.last_tree = parse_result.tree if parse_result.accepted else None
+        self.last_subtitle = subtitle
+        self.tree_button.setEnabled(self.last_tree is not None)
+        if self.last_tree is not None:
+            self.show_tree()
+        else:
+            self._close_tree()
+
+    # ---------- Árbol ----------
+
+    def show_tree(self):
+        if self.last_tree is None:
+            return
+        title = "Árbol sintáctico · Equipo 6"
+        if self.tree_window is None or not self.tree_window.isVisible():
+            self.tree_window = ParseTreeWindow(self.last_tree, title, self.last_subtitle)
+            self.tree_window.show()
+        else:
+            self.tree_window.set_tree(self.last_tree, title, self.last_subtitle)
+        self.tree_window.raise_()
+
+    def _close_tree(self):
+        if self.tree_window is not None:
+            self.tree_window.close()
+            self.tree_window = None
 
     def _show_results(self, title, results, subtitle=None):
         try:

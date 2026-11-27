@@ -6,14 +6,14 @@ from PyQt6.QtWidgets import (
     QStackedWidget, QMessageBox, QButtonGroup, QSizePolicy,
 )
 
-from .pythonLexer_tab import PythonLexerTab
-from .flexLexer_tab import FlexLexerTab
-from .firstFollow_tab import FirstFollowTab
-from .canonicalCollection_tab import CanonicalCollectionTab
-from .syntactic_table_tab import SyntacticTableTab
+from .lexico.pythonLexer_tab import PythonLexerTab
+from .lexico.flexLexer_tab import FlexLexerTab
+from .sintactico.firstFollow_tab import FirstFollowTab
+from .sintactico.canonicalCollection_tab import CanonicalCollectionTab
+from .sintactico.syntactic_table_tab import SyntacticTableTab
 from .style import STYLE
-from .lrParser_tab import LRParserTab
-from .semantic_tab import SemanticTab 
+from .sintactico.lrParser_tab import LRParserTab
+from .semantico.semantic_tab import SemanticTab 
 
 
 SECTIONS = [
@@ -39,7 +39,8 @@ SECTIONS = [
         "key": "semantico",
         "label": "Analizador Semántico",
         "pages": [
-            ("semantic", "Análisis Semántico LR"),
+            ("semantic",       "Gramáticas de clases"),
+            ("semantic_final", "Proyecto final (Pascal → C)"),
         ],
     },
 ]
@@ -73,6 +74,7 @@ class MainWindow(QMainWindow):
             "lr_table":      SyntacticTableTab(),
             "lr_parser":     LRParserTab(),
             "semantic":      SemanticTab(),
+            "semantic_final": SemanticTab(project=True),
         }
 
         # ---------------- Contenedor raíz ----------------
@@ -196,12 +198,13 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         for tab in self.pages.values():
-            win = getattr(tab, "results_window", None)
-            if win is not None:
-                try:
-                    win.close()
-                except RuntimeError:
-                    pass
+            for attr in ("results_window",):
+                win = getattr(tab, attr, None)
+                if win is not None:
+                    try:
+                        win.close()
+                    except RuntimeError:
+                        pass
 
         if any(getattr(t, "busy", False) for t in self.pages.values()):
             self.statusBar().showMessage(

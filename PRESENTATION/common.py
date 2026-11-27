@@ -2,7 +2,7 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
     QComboBox, QTableWidget, QTableWidgetItem, QAbstractItemView,
-    QHeaderView, QFileDialog, QMessageBox,
+    QHeaderView, QFileDialog, QMessageBox, QStackedWidget,
 )
 from PERSISTENCE.text_files import write_tsv
 
@@ -23,12 +23,15 @@ class Task(QThread):
             self.failed.emit(f'{type(error).__name__}: {error}')
 
 
-# Muestra una tabla elegida por el usuario y permite exportarla a TSV.
-# set_results recibe {titulo: [[encabezados...], [fila...], ...]}.
+# Muestra la salida elegida en el selector y permite exportar las tablas a TSV.
+# set_results recibe {titulo: [[encabezados...], [fila...], ...]}; un valor
+# también puede ser un widget (árbol gráfico, programa objeto), que se muestra
+# dentro de la misma ventana en lugar de abrir otra.
 class ResultsView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.results = {}
+        self.widgets = []            # vistas (no tablas) de los resultados actuales
         layout = QVBoxLayout(self)
         controls = QHBoxLayout()
         self.selector = QComboBox()
@@ -57,24 +60,45 @@ class ResultsView(QWidget):
         self.table.horizontalHeader().setMinimumSectionSize(60)
         self.table.horizontalHeader().setStretchLastSection(False)
 
-        layout.addWidget(self.table)
+        # Página 0: la tabla; las demás páginas: vistas como el árbol gráfico.
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self.table)
+        layout.addWidget(self.stack)
 
         self.selector.currentTextChanged.connect(self._show_table)
         self.export_button.clicked.connect(self.export)
         self.set_results({})
 
-    def set_results(self, results):
+    def set_results(self, results, current=None):
+        # Se retiran las vistas de la corrida anterior.
+        for widget in self.widgets:
+            self.stack.removeWidget(widget)
+            widget.deleteLater()
+        self.widgets = []
+        for value in results.values():
+            if isinstance(value, QWidget):
+                self.stack.addWidget(value)
+                self.widgets.append(value)
+
         self.results = results
         self.selector.blockSignals(True)
         self.selector.clear()
         self.selector.addItems(results)
+        if current in results:
+            self.selector.setCurrentText(current)
         self.selector.blockSignals(False)
         self.selector.setEnabled(bool(results))
-        self.export_button.setEnabled(bool(results))
         self._show_table(self.selector.currentText())
 
     def _show_table(self, name):
-        rows = self.results.get(name, [])
+        value = self.results.get(name, [])
+        if isinstance(value, QWidget):
+            self.stack.setCurrentWidget(value)
+            self.export_button.setEnabled(False)   # las vistas tienen su propio "Exportar"
+            return
+        self.stack.setCurrentWidget(self.table)
+        self.export_button.setEnabled(bool(value))
+        rows = value
         self.table.clear()
         self.table.setRowCount(max(0, len(rows) - 1))
         self.table.setColumnCount(len(rows[0]) if rows else 0)
