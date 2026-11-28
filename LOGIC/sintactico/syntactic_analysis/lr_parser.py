@@ -1,5 +1,3 @@
-"""Analizador sintáctico LR (SLR(1)) con trazado paso a paso."""
-
 from dataclasses import dataclass, field
 from typing import Optional
 

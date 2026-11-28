@@ -51,9 +51,8 @@ class PascalToC:
     def scope(self):
         return self.scopes[-1] if self.scopes else ""
 
-    # ------------------------------------------------------------------
     # Tabla de símbolos
-    # ------------------------------------------------------------------
+
     def _add(self, id_attrs, clase, p, t, **extra):
         name = id_attrs["valex"]
         scope = self.scopes[-1] if self.scopes else ""
@@ -94,9 +93,9 @@ class PascalToC:
             rows.append([i, e["nombre"], e["p"], e["clase"], e["valor"], e["funcion"], e["linea"]])
         return rows
 
-    # ------------------------------------------------------------------
+
     # Declaraciones
-    # ------------------------------------------------------------------
+
     def _resolver_tipo(self, tipo):
         """Si el tipo es un nombre definido en 'type', copia su información."""
         info = dict(tipo)
@@ -187,9 +186,8 @@ class PascalToC:
         # Los subprogramas anidados se colocan antes (C no permite anidarlos).
         return (bloque.get("sub") or "") + code
 
-    # ------------------------------------------------------------------
     # Expresiones
-    # ------------------------------------------------------------------
+    
     def variable(self, id_attrs):
         """Uso de un identificador en una expresión -> (código C, tipo)."""
         name = id_attrs["valex"]
@@ -259,9 +257,8 @@ class PascalToC:
     def numerico(left, right):
         return "float" if "float" in (left.get("t"), right.get("t")) else "int"
 
-    # ------------------------------------------------------------------
     # Sentencias
-    # ------------------------------------------------------------------
+
     def asignar(self, id_attrs, expr):
         """x := expr -> "x = expr;" (strcpy para cadenas) y guarda el valor."""
         name = id_attrs["valex"]

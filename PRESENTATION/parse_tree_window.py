@@ -145,7 +145,7 @@ class TreeNodeItem(QGraphicsItem):
         self.update()
 
 
-# ================================================================== vista
+# vista ==================================================================
 class TreeView(QGraphicsView):
     zoomChanged = pyqtSignal(float)
 
