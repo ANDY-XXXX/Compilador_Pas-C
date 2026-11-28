@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 
 .vscode
+# Programas objeto (.c) que genera el analizador semántico del proyecto final
+EXAMPLES/semantic_final/*.c

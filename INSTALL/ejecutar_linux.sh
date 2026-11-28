@@ -7,4 +7,4 @@ if [ ! -x .venv/bin/python ]; then
     exit 1
 fi
 
-.venv/bin/python main.py
+.venv/bin/python ../main.py

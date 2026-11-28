@@ -1,19 +1,3 @@
-"""
-Vista gráfica del árbol de análisis (sintáctico y semántico).
-
-ParseTreeView es una opción más del selector de la ventana de resultados
-(no abre otra ventana). ParseTreeWindow solo la envuelve por si se quiere
-mostrar sola.
-
-Se dibuja con el motor 2D de Qt (QGraphicsView + QPainter), incluido en PyQt6.
-El acomodo de los nodos lo calcula LOGIC/sintactico/syntactic_analysis/parse_tree.py.
-
-Funciones: zoom con la rueda (centrado en el puntero), arrastrar para moverse,
-ajustar a la ventana, orientación vertical u horizontal, compactar reglas
-unitarias (E ⇒ T ⇒ F), contraer y expandir subárboles (doble clic), buscar
-símbolos o lexemas, inspector del nodo seleccionado (regla, lexema, línea,
-valor semántico, cadena que genera) y exportar a PNG, SVG o PDF.
-"""
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QRectF, QPointF, QSizeF, QMarginsF, QTimer, pyqtSignal
@@ -62,7 +46,7 @@ def _short(text, limit):
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-# =================================================================== nodo
+# nodo ===================================================================
 class TreeNodeItem(QGraphicsItem):
     """Un nodo dibujado: rectángulo redondeado (no terminal) o píldora (terminal)."""
 

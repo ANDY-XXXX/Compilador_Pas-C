@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 
 echo "==> Proyecto: $(pwd)"
 
-if [ ! -f "main.py" ]; then
-    echo "ERROR: no se encontró main.py en $(pwd)"
+if [ ! -f "../main.py" ]; then
+    echo "ERROR: no se encontró main.py en la carpeta del proyecto"
     echo "Este script debe estar en la carpeta INSTALL/ del proyecto."
     exit 1
 fi

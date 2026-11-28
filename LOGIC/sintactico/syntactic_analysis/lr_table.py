@@ -1,5 +1,3 @@
-"""Construcción de la tabla de análisis sintáctico SLR(1)."""
-
 from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Optional

@@ -8,7 +8,7 @@ P -> program id ; BLOQUE . { P.c = BLOQUE.c }
 
 BLOQUE -> DECLARACIONES begin LIST_SENT end { BLOQUE.c = "#include <stdio.h>\n#include <stdbool.h>\n\nint main() {\n" + DECLARACIONES.c + LIST_SENT.c + "    return 0;\n}\n" }
 
-DECLARACIONES -> VAR_OPT
+DECLARACIONES -> VAR_OPT { DECLARACIONES.c = VAR_OPT.c }
 VAR_OPT -> var LIST_VAR { VAR_OPT.c = LIST_VAR.c }
 VAR_OPT -> { VAR_OPT.c = "" }
 
@@ -26,14 +26,14 @@ TIPO -> integer { TIPO.c = "int" }
 TIPO -> real { TIPO.c = "float" }
 TIPO -> string { TIPO.c = "char*" }
 
-LIST_SENT -> LIST_SENT SENT { LIST_SENT0.c = LIST_SENT1.c + SENT.c }
+LIST_SENT -> LIST_SENT ; SENT { LIST_SENT0.c = LIST_SENT1.c + SENT.c }
 LIST_SENT -> SENT { LIST_SENT.c = SENT.c }
-LIST_SENT -> { LIST_SENT.c = "" }
 
 SENT -> SENT_CERRADA { SENT.c = SENT_CERRADA.c }
 SENT -> SENT_ABIERTA { SENT.c = SENT_ABIERTA.c }
 
 SENT_CERRADA -> SENT_SIMPLE { SENT_CERRADA.c = SENT_SIMPLE.c }
+SENT_SIMPLE -> { SENT_SIMPLE.c = "" }
 SENT_CERRADA -> begin LIST_SENT end { SENT_CERRADA.c = "    {\n" + LIST_SENT.c + "    }\n" }
 SENT_CERRADA -> while REL_EXP do SENT_CERRADA { SENT_CERRADA0.c = "    while (" + REL_EXP.c + ") {\n" + SENT_CERRADA1.c + "    }\n" }
 SENT_CERRADA -> if REL_EXP then SENT_CERRADA else SENT_CERRADA { SENT_CERRADA0.c = "    if (" + REL_EXP.c + ") {\n" + SENT_CERRADA1.c + "    } else {\n" + SENT_CERRADA2.c + "    }\n" }
@@ -42,13 +42,13 @@ SENT_ABIERTA -> if REL_EXP then SENT { SENT_ABIERTA0.c = "    if (" + REL_EXP.c 
 SENT_ABIERTA -> if REL_EXP then SENT_CERRADA else SENT_ABIERTA { SENT_ABIERTA0.c = "    if (" + REL_EXP.c + ") {\n" + SENT_CERRADA.c + "    } else {\n" + SENT_ABIERTA1.c + "    }\n" }
 SENT_ABIERTA -> while REL_EXP do SENT_ABIERTA { SENT_ABIERTA0.c = "    while (" + REL_EXP.c + ") {\n" + SENT_ABIERTA1.c + "    }\n" }
 
-SENT_SIMPLE -> id := ADD_EXP ; { SENT_SIMPLE.c = "    " + id.valex + " = " + ADD_EXP.c + ";\n" }
-SENT_SIMPLE -> id [ ADD_EXP ] := ADD_EXP ; { SENT_SIMPLE.c = "    " + id.valex + "[" + ADD_EXP1.c + "] = " + ADD_EXP2.c + ";\n" }
-SENT_SIMPLE -> id ^ := ADD_EXP ; { SENT_SIMPLE.c = "    *" + id.valex + " = " + ADD_EXP.c + ";\n" }
-SENT_SIMPLE -> id := @ id ; { SENT_SIMPLE.c = "    " + id1.valex + " = &" + id2.valex + ";\n" }
-SENT_SIMPLE -> writeln ( literalCad ) ; { SENT_SIMPLE.c = "    printf(" + literalCad.valex + ");\n    printf(\"\\n\");\n" }
-SENT_SIMPLE -> writeln ( id ) ; { SENT_SIMPLE.c = "    printf(\"%d\\n\", " + id.valex + ");\n" }
-SENT_SIMPLE -> readln ( id ) ; { SENT_SIMPLE.c = "    scanf(\"%d\", &" + id.valex + ");\n" }
+SENT_SIMPLE -> id := ADD_EXP { SENT_SIMPLE.c = "    " + id.valex + " = " + ADD_EXP.c + ";\n" }
+SENT_SIMPLE -> id [ ADD_EXP ] := ADD_EXP { SENT_SIMPLE.c = "    " + id.valex + "[" + ADD_EXP1.c + "] = " + ADD_EXP2.c + ";\n" }
+SENT_SIMPLE -> id ^ := ADD_EXP { SENT_SIMPLE.c = "    *" + id.valex + " = " + ADD_EXP.c + ";\n" }
+SENT_SIMPLE -> id := @ id { SENT_SIMPLE.c = "    " + id1.valex + " = &" + id2.valex + ";\n" }
+SENT_SIMPLE -> writeln ( literalCad ) { SENT_SIMPLE.c = "    printf(\"" + literalCad.valex[1:-1] + "\\n\");\n" }
+SENT_SIMPLE -> writeln ( id ) { SENT_SIMPLE.c = "    printf(\"%d\\n\", " + id.valex + ");\n" }
+SENT_SIMPLE -> readln ( id ) { SENT_SIMPLE.c = "    scanf(\"%d\", &" + id.valex + ");\n" }
 
 REL_EXP -> ADD_EXP OP_REL ADD_EXP { REL_EXP.c = ADD_EXP1.c + " " + OP_REL.c + " " + ADD_EXP2.c }
 REL_EXP -> ADD_EXP { REL_EXP.c = ADD_EXP.c }
@@ -72,6 +72,6 @@ FACTOR -> ( ADD_EXP ) { FACTOR.c = "(" + ADD_EXP.c + ")" }
 FACTOR -> id { FACTOR.c = id.valex }
 FACTOR -> id [ ADD_EXP ] { FACTOR.c = id.valex + "[" + ADD_EXP.c + "]" }
 FACTOR -> id ^ { FACTOR.c = "*" + id.valex }
-FACTOR -> num { FACTOR.c = num.valex }
-FACTOR -> realnum { FACTOR.c = realnum.valex }
+FACTOR -> num { FACTOR.c = str(num.valex) }
+FACTOR -> realnum { FACTOR.c = str(realnum.valex) }
 FACTOR -> literalCad { FACTOR.c = literalCad.valex }

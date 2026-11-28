@@ -1,5 +1,3 @@
-"""Ventana independiente (top-level) y maximizable para mostrar resultados."""
-
 from pathlib import Path
 
 from PyQt6.QtCore import Qt

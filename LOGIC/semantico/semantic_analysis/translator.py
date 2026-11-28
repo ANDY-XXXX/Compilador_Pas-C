@@ -1,11 +1,3 @@
-"""
-Tabla de símbolos y funciones auxiliares para la traducción Pascal -> C.
-
-Las acciones semánticas de la gramática (EXAMPLES/semantic_final/Pascal_a_C.grammar.txt)
-llaman a estas funciones por su nombre: declarar_variables, variable, asignar,
-escribir, leer, etc. El SemanticParser las pone a disposición de cada acción.
-"""
-
 # Palabras que, justo antes de un id, abren un nuevo ámbito (función).
 SCOPE_KEYWORDS = ("program", "procedure", "function")
 
@@ -39,9 +31,8 @@ class PascalToC:
         self.scopes = []              # pila de ámbitos (programa, función…)
         self._prev_terminal = None
 
-    # ------------------------------------------------------------------
     # Ámbitos: se abren al desplazar el id que sigue a program/function
-    # ------------------------------------------------------------------
+
     def on_shift(self, terminal, attrs):
         if terminal == "id" and self._prev_terminal in SCOPE_KEYWORDS:
             clase = {"program": "programa", "procedure": "procedimiento",

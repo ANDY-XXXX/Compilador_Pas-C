@@ -91,9 +91,7 @@ DEFAULT_MAP = {
 }
 
 
-# =====================================================================
-# FUNCIONES AUXILIARES
-# =====================================================================
+# FUNCIONES AUXILIARES  =======================================================
 
 # Terminales que representan una categoría de tokens, no una palabra concreta.
 CATEGORY_TERMINALS = {
@@ -128,15 +126,9 @@ def _string_content(lexeme):
     return lexeme
 
 
-# =====================================================================
-# LÓGICA PRINCIPAL DE MAPEO
-# =====================================================================
+# LÓGICA PRINCIPAL DE MAPEO  =====================================================
 
 def map_token(token, terminals, custom_map=None):
-    """
-    Dado un token del lexer, encuentra su equivalente en la lista de terminales
-    de la gramática.
-    """
     name = _type_name(token.type)
     lexeme = token.value
 
@@ -188,10 +180,9 @@ def map_token(token, terminals, custom_map=None):
 
 
 def tokens_to_terminals(tokens, grammar_terminals, custom_map=None):
-    """
-    Convierte la lista de tokens del lexer a pares (lexema, terminal).
-    Omite EOF; el parser agrega su propio '$'.
-    """
+    # Convierte la lista de tokens del lexer a pares (lexema, terminal).
+    # Omite EOF; el parser agrega su propio '$'.
+    
     result = []
     for token in tokens:
         if _type_name(token.type) == "EOF":

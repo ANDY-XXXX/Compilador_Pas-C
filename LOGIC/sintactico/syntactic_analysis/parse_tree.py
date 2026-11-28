@@ -1,20 +1,3 @@
-"""
-Árbol de análisis sintáctico: recorrido, estadísticas y acomodo para dibujarlo.
-
-No depende de Qt: la ventana gráfica (PRESENTATION/parse_tree_window.py) solo
-le pasa el tamaño de cada nodo y recibe las coordenadas.
-
-Algoritmo de acomodo (árbol ordenado "tidy tree", por contornos):
-  1. Recorrido en postorden. Una hoja ocupa su propio ancho.
-  2. Los subárboles hijos se colocan de izquierda a derecha; cada uno se
-     desplaza lo mínimo para que, nivel por nivel, su contorno izquierdo no
-     choque con el contorno derecho de los hermanos ya colocados.
-  3. El padre se centra sobre su primer y último hijo.
-  4. Un recorrido en preorden suma los desplazamientos relativos y da la
-     posición absoluta de cada nodo.
-Así el árbol nunca se encima, respeta el orden de los hijos y queda simétrico.
-"""
-
 EPSILON = "ε"
 
 
