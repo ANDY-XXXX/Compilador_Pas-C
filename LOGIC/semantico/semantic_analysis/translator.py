@@ -160,7 +160,15 @@ class PascalToC:
                       info.get("t"), ref=pointer, elem=info.get("elem"),
                       lows=list(info.get("lows") or []))
             c_name = ("*" if pointer else "") + id_attrs["valex"] + (info.get("suf") or "")
+
             params.append({"nombre": id_attrs["valex"], "c": f"{info.get('c')} {c_name}", "ref": pointer})
+			# Se registran ya en la función, para que una llamada recursiva dentro
+			# de su propio cuerpo conozca sus parámetros.
+            owner = self.buscar(self.scope)
+            if owner is not None and owner["clase"] in ("función", "procedimiento"):
+                owner["params"].extend(params)
+            return params
+			
         return params
 
     def subprograma(self, id_attrs, params, tipo, bloque):

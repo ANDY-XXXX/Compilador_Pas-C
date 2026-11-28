@@ -84,8 +84,10 @@ ID_SENT_TAIL -> ( ARG_LIST_OPT )
 ID_SENT_TAIL -> ε
 ENTRADA -> read ( ARG_LIST_OPT )
 ENTRADA -> readln ( ARG_LIST_OPT )
+ENTRADA -> readln 
 SALIDA -> write ( ARG_LIST_OPT )
 SALIDA -> writeln ( ARG_LIST_OPT )
+SALIDA -> writeln  
 ARG_LIST_OPT -> ARG_LIST
 ARG_LIST_OPT -> ε
 ARG_LIST -> ARG
