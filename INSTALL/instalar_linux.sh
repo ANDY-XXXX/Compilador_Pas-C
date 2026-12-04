@@ -15,7 +15,7 @@ fi
 
 echo "==> 1/3 Paquetes del sistema (se pedirá la contraseña de administrador)"
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip flex gcc \
+sudo apt install -y python3 python3-venv python3-pip flex bison gcc \
     libegl1 libgl1 libxcb-cursor0 libxkbcommon-x11-0
 
 echo "==> 2/3 Entorno virtual y dependencias"
@@ -25,6 +25,7 @@ python3 -m venv .venv
 
 echo "==> 3/3 Verificación"
 flex --version
+bison --version
 gcc --version | head -n 1
 .venv/bin/python -c "import PyQt6; print('PyQt6 OK')"
 
